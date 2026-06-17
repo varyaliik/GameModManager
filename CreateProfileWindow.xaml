@@ -1,31 +1,42 @@
 <Window x:Class="GameModManager.CreateProfileWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Создать сборку"
-        Width="400" Height="320"
+        Title="Создание сборки"
+        Width="400" Height="300"
         WindowStartupLocation="CenterOwner"
         WindowStyle="ToolWindow"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         Background="{StaticResource DarkBgBrush}">
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.Background>
+            <ImageBrush ImageSource="Assets/cherry.jpg" Stretch="UniformToFill" Opacity="0.04"/>
+        </Grid.Background>
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <Label Grid.Row="0" Content="Название сборки:" FontFamily="Corbel"/>
-        <TextBox x:Name="txtName" Grid.Row="1" Margin="0,0,0,12" TextChanged="txtName_TextChanged"/>
+            <TextBlock Grid.Row="0" Text="Новая сборка" FontSize="16"
+                       Foreground="{StaticResource AccentBrush}" FontFamily="Corbel" Margin="0,0,0,12"/>
 
-        <Label Grid.Row="2" Content="Описание:" FontFamily="Corbel"/>
-        <TextBox x:Name="txtDescription" Grid.Row="3" Margin="0,0,0,12" AcceptsReturn="True" TextWrapping="Wrap"/>
+            <Label Grid.Row="1" Content="Название сборки:" FontFamily="Corbel" Foreground="{StaticResource TextBrush}"/>
+            <TextBox x:Name="txtName" Grid.Row="2" Margin="0,0,0,12" TextChanged="txtName_TextChanged"/>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="btnOK" Content="Создать" Width="90" Height="32" Margin="0,0,8,0" Style="{StaticResource AccentButton}" Click="btnOK_Click" FontFamily="Corbel"/>
-            <Button x:Name="btnCancel" Content="Отмена" Width="90" Height="32" Click="btnCancel_Click" FontFamily="Corbel"/>
-        </StackPanel>
+            <Label Grid.Row="3" Content="Описание:" FontFamily="Corbel" Foreground="{StaticResource TextBrush}"/>
+            <TextBox x:Name="txtDescription" Grid.Row="4" Margin="0,0,0,12" AcceptsReturn="True" TextWrapping="Wrap"/>
+
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="btnOK" Content="✓ Создать" Width="100" Height="32" Margin="0,0,8,0"
+                        Style="{StaticResource AccentButton}" Click="btnOK_Click" FontFamily="Corbel"/>
+                <Button x:Name="btnCancel" Content="✕ Отмена" Width="100" Height="32"
+                        Click="btnCancel_Click" FontFamily="Corbel"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

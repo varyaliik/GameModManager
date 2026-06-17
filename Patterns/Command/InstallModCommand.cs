@@ -44,6 +44,6 @@ namespace GameModManager.Patterns.Command
             _dbService.UpdateMod(_mod);
         }
 
-        public string GetLogEntry() => $"Install: {_mod.Name} v{_mod.Version} -> {_gameModsPath}";
+        public string GetLogEntry() => "Install";
     }
 }

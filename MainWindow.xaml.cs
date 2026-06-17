@@ -31,6 +31,14 @@ namespace GameModManager
             var libraryPath = Path.Combine(basePath, "ModLibrary");
             var connectionString = $"Data Source={Path.Combine(basePath, "modmanager.db")};Version=3;";
 
+            cmbFilterTag.ItemsSource = new List<string>
+            {
+                "Оружие", "Мобы", "Броня", "Инструменты", "Декор",
+                "Еда", "Машины", "Магия", "Реалистичность", "RPG",
+                "Индустриальные", "Блоки", "Руды", "Миры", "Интерфейс",
+                "Постройки", "Хардкорные", "Оптимизация", "Хоррор"
+            };
+
             _facade = new ModManagerFacade(gameModsPath, libraryPath, connectionString);
 
             _facade.AutoImportFromMinecraftModsFolder();
@@ -51,6 +59,15 @@ namespace GameModManager
 
             dgvMods.ItemsSource = null;
             dgvMods.ItemsSource = _currentMods;
+            LoadCategoryFilter();
+            UpdateNoModsMessage(null);
+            UpdateStatusBar();
+        }
+
+        private void LoadCategoryFilter()
+        {
+            cmbCategory.ItemsSource = new List<string> { "Все категории", "Моды", "Текстуры", "Команды", "Дата-паки", "Шейдеры" };
+            cmbCategory.SelectedIndex = 0;
         }
 
         private void LoadProfiles()
@@ -58,6 +75,7 @@ namespace GameModManager
             _currentProfiles = _facade.GetAllProfiles();
             lbProfiles.ItemsSource = null;
             lbProfiles.ItemsSource = _currentProfiles;
+            UpdateStatusBar();
         }
 
         private Mod GetSelectedMod()
@@ -75,9 +93,17 @@ namespace GameModManager
             };
             if (dialog.ShowDialog() == true)
             {
+                var paramWindow = new ImportModWindow { Owner = this };
+                if (paramWindow.ShowDialog() != true)
+                    return;
+
+                var category = paramWindow.SelectedCategory;
+                var tags = paramWindow.SelectedTags;
+                var version = paramWindow.SelectedVersion;
+
                 foreach (var file in dialog.FileNames)
                 {
-                    _facade.ImportModAsync(file).ContinueWith(t =>
+                    _facade.ImportModAsync(file, category, tags, version).ContinueWith(t =>
                     {
                         if (t.IsFaulted)
                             Dispatcher.Invoke(() => MessageBox.Show($"Ошибка импорта: {t.Exception?.InnerException?.Message}"));
@@ -152,20 +178,17 @@ namespace GameModManager
             LoadMods();
         }
 
-        private void dgvMods_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        private void chkActive_Click(object sender, RoutedEventArgs e)
         {
-            if (e.Column.DisplayIndex != 3) return;
-            var mod = e.Row.Item as Mod;
+            var checkBox = sender as System.Windows.Controls.CheckBox;
+            if (checkBox == null) return;
+            var mod = checkBox.DataContext as Mod;
             if (mod == null) return;
 
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (mod.IsActive)
-                    _facade.ActivateMod(mod);
-                else
-                    _facade.DeactivateMod(mod);
-                LoadMods();
-            }));
+            if (mod.IsActive)
+                _facade.ActivateMod(mod);
+            else
+                _facade.DeactivateMod(mod);
         }
 
         private void btnSearch_Click(object sender, RoutedEventArgs e)
@@ -179,6 +202,7 @@ namespace GameModManager
             _currentMods = _facade.ModService.SearchMods(query);
             dgvMods.ItemsSource = null;
             dgvMods.ItemsSource = _currentMods;
+            UpdateNoModsMessage(null);
         }
 
         private void btnCreateProfile_Click(object sender, RoutedEventArgs e)
@@ -235,7 +259,10 @@ namespace GameModManager
 
         private void UpdateStatusBar()
         {
-            statusLabel.Text = "Готов. Перетащите файлы модов в окно для импорта.";
+            var modCount = _currentMods?.Count ?? 0;
+            var profileCount = _currentProfiles?.Count ?? 0;
+            var loaded = _loadedProfile != null ? $" | Сборка: {_loadedProfile.Name}" : "";
+            statusLabel.Text = $"Модов: {modCount} | Профилей: {profileCount}{loaded} | Перетащите файлы модов в окно для импорта.";
         }
 
         private void btnLoadProfile_Click(object sender, RoutedEventArgs e)
@@ -396,13 +423,8 @@ namespace GameModManager
         private void btnShowLogs_Click(object sender, RoutedEventArgs e)
         {
             var logs = _facade.GetOperationLogs();
-            if (logs.Count == 0)
-            {
-                MessageBox.Show("Журнал операций пуст.", "Журнал", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-            var msg = string.Join("\n", logs.Select(l => $"[{l.Timestamp:yyyy-MM-dd HH:mm:ss}] {l.CommandName}"));
-            MessageBox.Show(msg, "Журнал операций", MessageBoxButton.OK, MessageBoxImage.Information);
+            var window = new LogsWindow(logs) { Owner = this };
+            window.ShowDialog();
         }
 
         private void btnExit_Click(object sender, RoutedEventArgs e)
@@ -429,6 +451,36 @@ namespace GameModManager
                 txtSearch.Text = "Поиск...";
         }
 
+        private void btnApplyFilter_Click(object sender, RoutedEventArgs e)
+        {
+            var category = cmbCategory.SelectedItem?.ToString();
+            if (category == "Все категории" || string.IsNullOrEmpty(category))
+                category = null;
+            var tags = cmbFilterTag.SelectedItem?.ToString();
+            var version = txtFilterVersion.Text.Trim();
+            if (string.IsNullOrEmpty(version))
+                version = null;
+
+            if (category == null && tags == null && version == null)
+            {
+                LoadMods();
+                return;
+            }
+
+            _currentMods = _facade.ModService.FilterByAll(category, tags, version);
+            dgvMods.ItemsSource = null;
+            dgvMods.ItemsSource = _currentMods;
+            UpdateNoModsMessage(category);
+        }
+
+        private void btnClearFilter_Click(object sender, RoutedEventArgs e)
+        {
+            cmbCategory.SelectedIndex = 0;
+            cmbFilterTag.SelectedIndex = -1;
+            txtFilterVersion.Text = "";
+            LoadMods();
+        }
+
         private void MenuItem_Click(object sender, RoutedEventArgs e)
         {
 
@@ -447,6 +499,26 @@ namespace GameModManager
         private void dgvProfileMods_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
 
+        }
+
+        private void cmbCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+        }
+
+        private void UpdateNoModsMessage(string category)
+        {
+            if (_currentMods.Count == 0)
+            {
+                if (!string.IsNullOrEmpty(category))
+                    txtNoMods.Text = $"Не найден мод «{category}» категории";
+                else
+                    txtNoMods.Text = "Моды не найдены";
+                txtNoMods.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                txtNoMods.Visibility = Visibility.Collapsed;
+            }
         }
     }
 }

@@ -40,6 +40,6 @@ namespace GameModManager.Patterns.Command
             }
         }
 
-        public string GetLogEntry() => $"Delete: {_mod.Name} v{_mod.Version}";
+        public string GetLogEntry() => "Delete";
     }
 }

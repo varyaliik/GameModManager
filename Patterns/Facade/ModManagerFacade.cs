@@ -36,7 +36,7 @@ namespace GameModManager.Patterns.Facade
         public List<Mod> GetAllMods() => ModService.GetAllMods();
         public List<Profile> GetAllProfiles() => ProfileService.GetAllProfiles();
 
-        public async Task<Mod> ImportModAsync(string sourceFilePath)
+        public async Task<Mod> ImportModAsync(string sourceFilePath, string category = "Общее", string tags = "", string version = "1.0")
         {
             var fileName = Path.GetFileName(sourceFilePath);
             var destPath = Path.Combine(LibraryPath, fileName);
@@ -57,9 +57,9 @@ namespace GameModManager.Patterns.Facade
             {
                 Name = Path.GetFileNameWithoutExtension(destPath),
                 Description = "",
-                Category = "Общее",
-                Tags = "",
-                Version = "1.0",
+                Category = category,
+                Tags = tags,
+                Version = version,
                 FilePath = destPath,
                 IsActive = false,
                 FileHash = hash,
@@ -81,27 +81,30 @@ namespace GameModManager.Patterns.Facade
             return mod;
         }
 
-        public void ExecuteCommand(ICommand command)
+        public void ExecuteCommand(ICommand command, Mod mod = null)
         {
             command.Execute();
+            var logEntry = command.GetLogEntry();
             DatabaseService.AddOperationLog(new OperationLog
             {
-                CommandName = command.GetLogEntry(),
+                CommandName = logEntry,
+                ModId = mod?.Id,
+                ModName = mod?.Name,
                 Timestamp = DateTime.Now,
-                Details = command.GetLogEntry()
+                Details = logEntry
             });
         }
 
         public void ActivateMod(Mod mod)
         {
             var cmd = new ActivateModCommand(mod, GameModsPath, DatabaseService);
-            ExecuteCommand(cmd);
+            ExecuteCommand(cmd, mod);
         }
 
         public void DeactivateMod(Mod mod)
         {
             var cmd = new DeactivateModCommand(mod, GameModsPath, DatabaseService);
-            ExecuteCommand(cmd);
+            ExecuteCommand(cmd, mod);
         }
 
         public void ActivateAllMods()
@@ -129,7 +132,7 @@ namespace GameModManager.Patterns.Facade
         public void DeleteMod(Mod mod)
         {
             var cmd = new DeleteModCommand(mod, GameModsPath, DatabaseService);
-            ExecuteCommand(cmd);
+            ExecuteCommand(cmd, mod);
         }
 
         public void ActivateProfile(Profile profile)

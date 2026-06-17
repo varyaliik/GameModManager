@@ -42,6 +42,6 @@ namespace GameModManager.Patterns.Command
             _dbService.UpdateMod(_mod);
         }
 
-        public string GetLogEntry() => $"Activate: {_mod.Name} v{_mod.Version}";
+        public string GetLogEntry() => "Activate";
     }
 }

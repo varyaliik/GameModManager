@@ -64,6 +64,40 @@ namespace GameModManager.Services
             )";
             using var cmd4 = new SQLiteCommand(createLogs, conn);
             cmd4.ExecuteNonQuery();
+
+            MigrateOldLogEntries(conn);
+        }
+
+        private void MigrateOldLogEntries(SQLiteConnection conn)
+        {
+            var updates = new List<(int id, string action, string modName)>();
+            using (var cmd = new SQLiteCommand(@"SELECT Id, CommandName FROM OperationLogs WHERE (ModName IS NULL OR ModName = '') AND CommandName LIKE '%:%'", conn))
+            using (var reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    var id = Convert.ToInt32(reader["Id"]);
+                    var full = reader["CommandName"].ToString();
+                    var colonIdx = full.IndexOf(':');
+                    if (colonIdx > 0)
+                    {
+                        var action = full.Substring(0, colonIdx).Trim();
+                        var modName = full.Substring(colonIdx + 1).Trim();
+                        var vIdx = modName.LastIndexOf(" v", StringComparison.Ordinal);
+                        if (vIdx > 0)
+                            modName = modName.Substring(0, vIdx);
+                        updates.Add((id, action, modName));
+                    }
+                }
+            }
+            foreach (var (id, action, modName) in updates)
+            {
+                using var upd = new SQLiteCommand("UPDATE OperationLogs SET CommandName = @cmd, ModName = @mod WHERE Id = @id", conn);
+                upd.Parameters.AddWithValue("@cmd", action);
+                upd.Parameters.AddWithValue("@mod", modName);
+                upd.Parameters.AddWithValue("@id", id);
+                upd.ExecuteNonQuery();
+            }
         }
 
         public List<Mod> GetAllMods()
@@ -187,6 +221,57 @@ namespace GameModManager.Services
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
                 result.Add(ReadMod(reader));
+            return result;
+        }
+
+        public List<Mod> FilterByVersion(string version)
+        {
+            var result = new List<Mod>();
+            using var conn = new SQLiteConnection(_connectionString);
+            conn.Open();
+            using var cmd = new SQLiteCommand("SELECT * FROM Mods WHERE Version LIKE @ver ORDER BY Name", conn);
+            cmd.Parameters.AddWithValue("@ver", $"%{version}%");
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                result.Add(ReadMod(reader));
+            return result;
+        }
+
+        public List<Mod> FilterByAll(string category, string tag, string version)
+        {
+            var result = new List<Mod>();
+            using var conn = new SQLiteConnection(_connectionString);
+            conn.Open();
+            var sql = "SELECT * FROM Mods WHERE 1=1";
+            if (!string.IsNullOrEmpty(category))
+                sql += " AND Category = @cat";
+            if (!string.IsNullOrEmpty(tag))
+                sql += " AND Tags LIKE @tag";
+            if (!string.IsNullOrEmpty(version))
+                sql += " AND Version LIKE @ver";
+            sql += " ORDER BY Name";
+            using var cmd = new SQLiteCommand(sql, conn);
+            if (!string.IsNullOrEmpty(category))
+                cmd.Parameters.AddWithValue("@cat", category);
+            if (!string.IsNullOrEmpty(tag))
+                cmd.Parameters.AddWithValue("@tag", $"%{tag}%");
+            if (!string.IsNullOrEmpty(version))
+                cmd.Parameters.AddWithValue("@ver", $"%{version}%");
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                result.Add(ReadMod(reader));
+            return result;
+        }
+
+        public List<string> GetAllCategories()
+        {
+            var result = new List<string>();
+            using var conn = new SQLiteConnection(_connectionString);
+            conn.Open();
+            using var cmd = new SQLiteCommand("SELECT DISTINCT Category FROM Mods WHERE Category IS NOT NULL AND Category != '' ORDER BY Category", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                result.Add(reader["Category"].ToString());
             return result;
         }
 

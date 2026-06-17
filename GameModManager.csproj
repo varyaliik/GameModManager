@@ -9,4 +9,7 @@
     <PackageReference Include="SharpCompress" Version="0.48.1" />
     <PackageReference Include="System.Data.SQLite.Core" Version="1.0.118" />
   </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\**\*" />
+  </ItemGroup>
 </Project>

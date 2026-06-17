@@ -34,6 +34,6 @@ namespace GameModManager.Patterns.Command
             _dbService.UpdateMod(_mod);
         }
 
-        public string GetLogEntry() => $"Deactivate: {_mod.Name} v{_mod.Version}";
+        public string GetLogEntry() => "Deactivate";
     }
 }

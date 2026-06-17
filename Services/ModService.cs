@@ -20,5 +20,8 @@ namespace GameModManager.Services
         public List<Mod> SearchMods(string query) => _dbService.SearchMods(query);
         public List<Mod> FilterByCategory(string category) => _dbService.FilterByCategory(category);
         public List<Mod> FilterByTag(string tag) => _dbService.FilterByTag(tag);
+        public List<Mod> FilterByVersion(string version) => _dbService.FilterByVersion(version);
+        public List<Mod> FilterByAll(string category, string tag, string version) => _dbService.FilterByAll(category, tag, version);
+        public List<string> GetAllCategories() => _dbService.GetAllCategories();
     }
 }
